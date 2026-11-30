@@ -62,6 +62,9 @@ class _LyricsViewScreenState extends State<LyricsViewScreen>
   double _vitesse = 2;
 
   bool _aUnPlayback = false;
+
+  /// Piste écoutée : playback (musique seule) ou version chantée.
+  PisteAudio _piste = PisteAudio.playback;
   bool _enLecture = false;
   double _ratioLecture = 0;
 
@@ -184,7 +187,14 @@ class _LyricsViewScreenState extends State<LyricsViewScreen>
           String champ(String nom) =>
               data[nom] is String ? (data[nom] as String).trim() : '';
           final paroles = champ('lyrics');
-          final playback = champ('playbackUrl');
+          final pistes = [
+            for (final p in PisteAudio.values)
+              if (p.lienDe(data).isNotEmpty) p,
+          ];
+          if (pistes.isNotEmpty && !pistes.contains(_piste)) {
+            _piste = pistes.first;
+          }
+          final playback = pistes.isEmpty ? '' : _piste.lienDe(data);
           _aUnPlayback = playback.isNotEmpty;
           final strophes = decouperParoles(paroles);
           final titre = champ('title').isEmpty ? widget.titre : champ('title');
@@ -215,7 +225,9 @@ class _LyricsViewScreenState extends State<LyricsViewScreen>
                           16,
                           20,
                           16,
-                          playback.isNotEmpty ? 230 : 160,
+                          playback.isNotEmpty
+                              ? (pistes.length > 1 ? 275 : 230)
+                              : 160,
                         ),
                         sliver: strophes.isEmpty
                             ? SliverToBoxAdapter(child: _vide(c))
@@ -237,7 +249,7 @@ class _LyricsViewScreenState extends State<LyricsViewScreen>
                 child: SafeArea(
                   top: false,
                   minimum: const EdgeInsets.only(bottom: 12),
-                  child: _panneau(c, playback, paroles.isNotEmpty),
+                  child: _panneau(c, playback, paroles.isNotEmpty, pistes),
                 ),
               ),
             ],
@@ -471,7 +483,12 @@ class _LyricsViewScreenState extends State<LyricsViewScreen>
   // Panneau flottant
   // -------------------------------------------------------------------
 
-  Widget _panneau(_Couleurs c, String playback, bool aDesParoles) {
+  Widget _panneau(
+    _Couleurs c,
+    String playback,
+    bool aDesParoles,
+    List<PisteAudio> pistes,
+  ) {
     return Material(
       color: c.panneau,
       // Ombre légère en mode normal ; aucune sur fond noir.
@@ -483,6 +500,49 @@ class _LyricsViewScreenState extends State<LyricsViewScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Deux pistes : choisir musique seule ou avec voix.
+            if (pistes.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 2),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (final p in pistes)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          avatar: Icon(
+                            p.icone,
+                            size: 16,
+                            color: p == _piste ? Colors.white : c.commande,
+                          ),
+                          label: Text(p.precision),
+                          labelStyle: TextStyle(
+                            fontFamily: _police,
+                            fontSize: 12.5,
+                            color: p == _piste ? Colors.white : c.commande,
+                          ),
+                          showCheckmark: false,
+                          selected: p == _piste,
+                          selectedColor: CouleursChorale.aubergine,
+                          backgroundColor: c.panneau,
+                          side: BorderSide(
+                            color: c.texteDoux.withValues(alpha: 0.4),
+                          ),
+                          onSelected: (_) {
+                            if (p == _piste) return;
+                            // Le lecteur s'arrête en changeant de piste.
+                            setState(() {
+                              _piste = p;
+                              _enLecture = false;
+                            });
+                            _majTicker();
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (playback.isNotEmpty) ...[
               PlaybackBar(
                 lienDrive: playback,

@@ -76,9 +76,11 @@ Pour chaque répétition, le membre peut écrire au chef (répétition › 💬)
 
 ### Chansons, paroles et playbacks
 - Liste par **région**, avec recherche.
+- **Modifier une chanson** (titre, artiste, région) : ⋮ › *Titre, artiste, région* (chef, suppléant, gestionnaire de paroles). Une région retirée des paramètres reste proposée « (ancienne) » pour pouvoir la remplacer.
 - **Lecture des paroles** pour tous : en-tête qui se replie, **strophes** séparées (couplets numérotés, **refrain** mis en valeur), un seul panneau de commandes en bas (playback, défilement, A− / A+, **mode scène** fond noir), taille du texte aussi en pinçant à deux doigts.
 - **Saisie des paroles** : séparer les strophes par une ligne vide ; une strophe qui commence par « Fiverenany », « Fiv. », « Refrain » ou « Réf. » est le refrain ; « Fiv. » seul = reprise du refrain. Le chef (⋮ › *Paroles et playback*) et le gestionnaire de paroles (✏️) peuvent modifier les paroles.
 - **Défilement automatique** : au rythme du playback, ou à vitesse réglable. Toucher le texte met en pause.
+- **Deux pistes par chanson** : le **playback** (musique seule, pour chanter) et la **version chantée** (avec les voix, pour apprendre). Si une chanson a les deux, on choisit « musique seule / avec voix » dans le panneau des paroles.
 - **Playback** (fichier audio sur Google Drive) : sur téléphone, il est **téléchargé une fois** puis s'écoute **sans internet**. Il reste dans l'espace privé de l'app (invisible dans la galerie ou la musique, non partageable).
 
 ### Statistiques et membres du mois

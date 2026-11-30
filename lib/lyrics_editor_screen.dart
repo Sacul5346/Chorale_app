@@ -25,9 +25,14 @@ class LyricsEditorScreen extends StatefulWidget {
 class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
   late TextEditingController _lyricsController;
   bool _isLoading = false;
-  late String _playback = widget.songData['playbackUrl'] is String
-      ? widget.songData['playbackUrl'] as String
-      : '';
+
+  /// Lien Google Drive de chaque piste ('' si aucune).
+  late final Map<PisteAudio, String> _liens = {
+    for (final p in PisteAudio.values) p: p.lienDe(widget.songData),
+  };
+
+  /// Piste écoutée dans l'éditeur (pour vérifier le lien).
+  PisteAudio _ecoute = PisteAudio.playback;
 
   @override
   void initState() {
@@ -37,10 +42,12 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
     );
   }
 
-  /// Ajout / modification / suppression du lien Google Drive du playback.
-  /// Enregistré tout de suite, indépendamment des paroles.
-  Future<void> _editerPlayback() async {
-    final controller = TextEditingController(text: _playback);
+  /// Ajout / modification / suppression du lien Google Drive d'une piste
+  /// (playback ou version chantée). Enregistré tout de suite, indépendamment
+  /// des paroles.
+  Future<void> _editerPiste(PisteAudio piste) async {
+    final actuel = _liens[piste]!;
+    final controller = TextEditingController(text: actuel);
     String? erreur;
     // Lien fixe du dossier des playbacks (réglé par le chef).
     final dossier = (await ParametresChorale.charger()).dossierPlaybacks;
@@ -70,7 +77,7 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
           }
 
           return AlertDialog(
-            title: const Text('Playback (Google Drive)'),
+            title: Text('${piste.titre} (${piste.precision})'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -108,7 +115,7 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
               ),
             ),
             actions: [
-              if (_playback.isNotEmpty)
+              if (actuel.isNotEmpty)
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: Colors.red),
                   onPressed: () => Navigator.pop(dialogContext, ''),
@@ -145,24 +152,28 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
       ),
     );
     controller.dispose();
-    if (resultat == null || resultat == _playback) return;
+    if (resultat == null || resultat == actuel) return;
 
     try {
       await FirebaseFirestore.instance
           .collection('songs')
           .doc(widget.songId)
           .update({
-            'playbackUrl': resultat.isEmpty ? FieldValue.delete() : resultat,
+            piste.champ: resultat.isEmpty ? FieldValue.delete() : resultat,
             'updatedAt': DateTime.now(),
           });
       if (!mounted) return;
-      setState(() => _playback = resultat);
+      setState(() {
+        _liens[piste] = resultat;
+        if (resultat.isNotEmpty) _ecoute = piste;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             resultat.isEmpty
-                ? 'Playback supprimé'
-                : 'Playback enregistré : appuyez sur ▶ pour le tester',
+                ? '${piste.titre} supprimé${piste == PisteAudio.voix ? 'e' : ''}'
+                : '${piste.titre} enregistré${piste == PisteAudio.voix ? 'e' : ''} : '
+                      'appuyez sur ▶ pour l’écouter',
           ),
         ),
       );
@@ -212,11 +223,24 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Clavier ouvert : les paroles prennent tout l'écran (💾 en haut).
+    final saisie = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final avecPistes = PisteAudio.values
+        .where((p) => _liens[p]!.isNotEmpty)
+        .toList();
+    if (avecPistes.isNotEmpty && !avecPistes.contains(_ecoute)) {
+      _ecoute = avecPistes.first;
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Éditer: ${widget.songData['title']}'),
+        title: Text(
+          'Éditer : ${widget.songData['title']}',
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
+            tooltip: 'Enregistrer les paroles',
             icon: const Icon(Icons.save),
             onPressed: _isLoading ? null : _saveLyrics,
           ),
@@ -224,72 +248,48 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
       ),
       body: Column(
         children: [
-          // En-tête avec infos de la chanson
-          Container(
-            color: CouleursChorale.lavande,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.songData['title'] ?? 'Sans titre',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          if (!saisie) ...[
+            _entete(context),
+            if (avecPistes.isNotEmpty) ...[
+              if (avecPistes.length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SegmentedButton<PisteAudio>(
+                    segments: [
+                      for (final p in avecPistes)
+                        ButtonSegment(
+                          value: p,
+                          icon: Icon(p.icone, size: 18),
+                          label: Text(p.precision),
+                        ),
+                    ],
+                    selected: {_ecoute},
+                    onSelectionChanged: (choix) =>
+                        setState(() => _ecoute = choix.first),
+                  ),
                 ),
-                Text(
-                  widget.songData['artist'] ?? 'Artiste inconnu',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Région: ${widget.songData['region'] ?? '—'}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.headphones,
-                      size: 20,
-                      color: _playback.isEmpty
-                          ? Colors.grey
-                          : CouleursChorale.aubergine,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        _playback.isEmpty
-                            ? 'Aucun playback'
-                            : 'Playback Google Drive ajouté',
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _isLoading ? null : _editerPlayback,
-                      child: Text(_playback.isEmpty ? 'Ajouter' : 'Modifier'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (_playback.isNotEmpty) PlaybackBar(lienDrive: _playback),
-          // Éditeur de lyrics
+              PlaybackBar(lienDrive: _liens[_ecoute]!),
+            ],
+          ],
+          // Éditeur des paroles
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(12, saisie ? 8 : 12, 12, 8),
               child: TextField(
                 controller: _lyricsController,
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
+                textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(fontSize: 16, height: 1.45),
                 decoration: InputDecoration(
                   hintText:
-                      'Entrez les lyrics ici...\n\nConseil: Séparez les couplets par des lignes vides',
+                      'Paroles de la chanson…\n\n'
+                      'Une ligne vide entre deux strophes.\n'
+                      'Refrain : commencez la strophe par « Fiverenany ».',
+                  contentPadding: const EdgeInsets.all(14),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   filled: true,
                   fillColor: Colors.grey[50],
@@ -297,26 +297,101 @@ class _LyricsEditorScreenState extends State<LyricsEditorScreen> {
               ),
             ),
           ),
-          // Bouton de sauvegarde
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _saveLyrics,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
+          if (!saisie)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: _isLoading ? null : _saveLyrics,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: _isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : const Icon(Icons.save),
+                    label: const Text('Enregistrer les paroles'),
+                  ),
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Sauvegarder les lyrics'),
               ),
             ),
-          ),
         ],
       ),
+    );
+  }
+
+  /// Titre, artiste, région et les deux pistes audio (compact).
+  Widget _entete(BuildContext context) {
+    final infos = [
+      widget.songData['artist'],
+      widget.songData['region'],
+    ].whereType<String>().where((t) => t.trim().isNotEmpty).join('  ·  ');
+    return Container(
+      width: double.infinity,
+      color: CouleursChorale.lavande,
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (infos.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                infos,
+                style: TextStyle(color: Colors.grey[700], fontSize: 13),
+              ),
+            ),
+          for (final p in PisteAudio.values) _lignePiste(p),
+        ],
+      ),
+    );
+  }
+
+  Widget _lignePiste(PisteAudio p) {
+    final present = _liens[p]!.isNotEmpty;
+    return Row(
+      children: [
+        Icon(
+          p.icone,
+          size: 20,
+          color: present ? CouleursChorale.aubergine : Colors.grey,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: p.titre,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                TextSpan(
+                  text: present ? '  ✓ ajouté' : '  (${p.precision})',
+                  style: TextStyle(
+                    color: present ? Colors.green[700] : Colors.grey[600],
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: _isLoading ? null : () => _editerPiste(p),
+          child: Text(present ? 'Modifier' : 'Ajouter'),
+        ),
+      ],
     );
   }
 }

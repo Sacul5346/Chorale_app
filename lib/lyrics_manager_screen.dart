@@ -6,8 +6,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'association_playbacks_screen.dart';
 import 'parametres.dart';
 import 'profile_screen.dart';
+import 'chanson_infos_dialog.dart';
 import 'lyrics_editor_screen.dart';
 import 'lyrics_view_screen.dart';
+import 'playback.dart';
 import 'theme.dart';
 
 class LyricsManagerScreen extends StatefulWidget {
@@ -241,7 +243,8 @@ class _LyricsManagerScreenState extends State<LyricsManagerScreen> {
         title: Text(songData['title'] ?? 'Sans titre'),
         subtitle: Text(
           '${songData['artist'] ?? 'Artiste inconnu'}'
-          '${aUnPlayback ? '  ·  🎧 Playback' : ''}',
+          '${aUnPlayback ? '  ·  🎧 Playback' : ''}'
+          '${PisteAudio.voix.lienDe(songData).isNotEmpty ? '  ·  🎤 Avec voix' : ''}',
         ),
         trailing: SizedBox(
           width: 120,
@@ -263,7 +266,9 @@ class _LyricsManagerScreenState extends State<LyricsManagerScreen> {
                   );
                 },
               ),
-              if (hasLyrics || aUnPlayback)
+              if (hasLyrics ||
+                  aUnPlayback ||
+                  PisteAudio.voix.lienDe(songData).isNotEmpty)
                 IconButton(
                   icon: const Icon(Icons.play_circle, color: Colors.green),
                   tooltip: 'Écouter et lire les paroles',
@@ -279,11 +284,32 @@ class _LyricsManagerScreenState extends State<LyricsManagerScreen> {
                     );
                   },
                 ),
-              PopupMenuButton(
-                itemBuilder: (context) => [
+              PopupMenuButton<String>(
+                tooltip: 'Actions',
+                onSelected: (choix) => choix == 'infos'
+                    ? modifierInfosChanson(
+                        context,
+                        songId: songId,
+                        data: songData,
+                        regions: _regions,
+                      )
+                    : _deleteSong(songId),
+                itemBuilder: (context) => const [
                   PopupMenuItem(
-                    child: const Text('Supprimer'),
-                    onTap: () => _deleteSong(songId),
+                    value: 'infos',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Titre, artiste, région'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'supprimer',
+                    child: ListTile(
+                      leading: Icon(Icons.delete_outline, color: Colors.red),
+                      title: Text('Supprimer'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
                 ],
               ),
@@ -393,6 +419,30 @@ class _LyricsManagerScreenState extends State<LyricsManagerScreen> {
   }
 
   Future<void> _deleteSong(String songId) async {
+    // Les paroles et les playbacks partent avec la chanson.
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Supprimer cette chanson ?'),
+        content: const Text(
+          'Ses paroles et ses playbacks seront aussi supprimés. '
+          'Cette action est définitive.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true) return;
+
     try {
       await FirebaseFirestore.instance.collection('songs').doc(songId).delete();
       if (mounted) {

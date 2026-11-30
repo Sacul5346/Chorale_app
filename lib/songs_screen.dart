@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'chanson_infos_dialog.dart';
 import 'lyrics_editor_screen.dart';
 import 'lyrics_view_screen.dart';
 import 'parametres.dart';
 import 'profile_screen.dart';
+import 'playback.dart';
 import 'theme.dart';
 
 class SongsScreen extends StatefulWidget {
@@ -239,6 +241,7 @@ class _SongsScreenState extends State<SongsScreen> {
         subtitle: Text(
           '${songData['artist'] ?? 'Artiste inconnu'}'
           '${aUnPlayback ? '  ·  🎧 Playback' : ''}'
+          '${PisteAudio.voix.lienDe(songData).isNotEmpty ? '  ·  🎤 Avec voix' : ''}'
           '${aDesParoles ? '' : '\nParoles pas encore disponibles'}',
         ),
         isThreeLine: !aDesParoles,
@@ -248,18 +251,33 @@ class _SongsScreenState extends State<SongsScreen> {
         trailing: widget.role == 'chef'
             ? PopupMenuButton<String>(
                 tooltip: 'Actions',
-                onSelected: (choix) => choix == 'paroles'
-                    ? Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => LyricsEditorScreen(
-                            songId: songId,
-                            songData: songData,
-                          ),
-                        ),
-                      )
-                    : _deleteSong(songId),
+                onSelected: (choix) => switch (choix) {
+                  'paroles' => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LyricsEditorScreen(
+                        songId: songId,
+                        songData: songData,
+                      ),
+                    ),
+                  ),
+                  'infos' => modifierInfosChanson(
+                    context,
+                    songId: songId,
+                    data: songData,
+                    regions: _regions,
+                  ),
+                  _ => _deleteSong(songId),
+                },
                 itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'infos',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Titre, artiste, région'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'paroles',
                     child: ListTile(

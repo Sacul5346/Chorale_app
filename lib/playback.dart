@@ -15,6 +15,28 @@ import 'telechargement_web.dart'
 ///   https://drive.google.com/open?id=ID
 ///   https://drive.google.com/uc?id=ID&export=download
 /// Renvoie `null` si ce n'est pas un lien Drive reconnu.
+/// Pistes audio d'une chanson, chacune un lien Google Drive dans `songs` :
+/// le playback (musique seule, pour chanter) et la version chantée (avec
+/// les voix, pour apprendre).
+enum PisteAudio {
+  playback('playbackUrl', 'Playback', 'musique seule', Icons.headphones),
+  voix('versionChanteeUrl', 'Version chantée', 'avec voix', Icons.mic);
+
+  const PisteAudio(this.champ, this.titre, this.precision, this.icone);
+
+  /// Champ du document `songs`.
+  final String champ;
+  final String titre;
+  final String precision;
+  final IconData icone;
+
+  /// Lien de cette piste dans les données d'une chanson ('' si aucun).
+  String lienDe(Map<String, dynamic> chanson) {
+    final v = chanson[champ];
+    return v is String ? v.trim() : '';
+  }
+}
+
 String? idFichierDrive(String lien) {
   final texte = lien.trim();
   if (!texte.contains('drive.google.com') &&
