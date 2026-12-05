@@ -12,7 +12,6 @@ import 'presence_screen.dart';
 import 'profile_screen.dart';
 import 'statistiques_screen.dart';
 import 'theme.dart';
-import 'versets.dart';
 
 class RepetitionsScreen extends StatelessWidget {
   final String role;
@@ -142,9 +141,6 @@ class RepetitionsScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
-                  const _BandeauAnniversaires(),
-                  _CarteVerset(verset: versetDuJour(DateTime.now())),
-                  const SizedBox(height: 16),
                   if (prochaine != null) ...[
                     _CarteProchaine(
                       rep: prochaine,
@@ -1387,125 +1383,6 @@ class _BoutonReponse extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Verset du jour, en haut de l'écran des répétitions.
-class _CarteVerset extends StatelessWidget {
-  final Verset verset;
-  const _CarteVerset({required this.verset});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: CouleursChorale.or.withValues(alpha: 0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.menu_book, size: 18, color: CouleursChorale.or),
-              SizedBox(width: 8),
-              Text(
-                'VERSET DU JOUR',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                  color: CouleursChorale.aubergineClair,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '« ${verset.texte} »',
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.45,
-              fontStyle: FontStyle.italic,
-              color: Color(0xFF2B2233),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              verset.reference,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: CouleursChorale.aubergine,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// « 🎂 Joyeux anniversaire à … » le jour J (rien les autres jours).
-class _BandeauAnniversaires extends StatefulWidget {
-  const _BandeauAnniversaires();
-
-  @override
-  State<_BandeauAnniversaires> createState() => _BandeauAnniversairesState();
-}
-
-class _BandeauAnniversairesState extends State<_BandeauAnniversaires> {
-  // Créé une seule fois : la liste se reconstruit souvent.
-  final _flux = ecouterAnniversaires();
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<List<Anniversaire>>(
-      stream: _flux,
-      builder: (context, snap) {
-        final aujourdhui = anniversairesDuJour(
-          snap.data ?? const [],
-          DateTime.now(),
-        );
-        if (aujourdhui.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Material(
-            color: CouleursChorale.or.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AnniversairesScreen()),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    const Text('🎂', style: TextStyle(fontSize: 28)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Joyeux anniversaire à '
-                        '${aujourdhui.map((a) => a.nom).join(' et ')} !',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: CouleursChorale.aubergineFonce,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

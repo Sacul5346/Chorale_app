@@ -13,7 +13,8 @@ void main() {
     test('s\'arrête à la fin du mois, pas 30 jours plus tard', () {
       // Samedi 26 septembre 2026 → sam. 26, dim. 27 (et pas d'octobre).
       final reps = RepetitionsScreen.repetitionsDuMois(
-          DateTime(2026, 9, 26, 15, 42));
+        DateTime(2026, 9, 26, 15, 42),
+      );
       final dates = reps.map((r) => r['date'] as DateTime).toList();
 
       expect(dates, [DateTime(2026, 9, 26), DateTime(2026, 9, 27)]);
@@ -43,7 +44,11 @@ void main() {
     final reps = RepetitionsScreen.repetitionsDuMois(DateTime(2026, 10, 1), [
       const Creneau(jour: DateTime.tuesday, heure: '17h30', lieu: 'Église'),
       const Creneau(
-          jour: DateTime.thursday, heure: '18h00', lieu: 'Salle', aConfirmer: true),
+        jour: DateTime.thursday,
+        heure: '18h00',
+        lieu: 'Salle',
+        aConfirmer: true,
+      ),
     ]);
     final mardis = reps.where((r) => r['jour'] == 'Mardi').toList();
     expect(mardis, hasLength(4)); // 6, 13, 20, 27 octobre 2026

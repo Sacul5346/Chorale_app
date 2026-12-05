@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'activite.dart' show genreSelonVoix;
 import 'anniversaires.dart';
 import 'badge.dart';
+import 'photos.dart';
 import 'roles.dart';
 import 'theme.dart';
 
@@ -22,6 +21,14 @@ class GestionUtilisateursScreen extends StatefulWidget {
 class _GestionUtilisateursScreenState extends State<GestionUtilisateursScreen> {
   /// Dernière liste reçue, pour imprimer tous les badges sans relire la base.
   List<QueryDocumentSnapshot> _derniereListe = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    // Photos encore rangées sur les fiches (ancien format) : on les déplace
+    // une fois pour toutes. Hors connexion, ce sera pour la prochaine fois.
+    migrerToutesLesPhotos().catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,26 +126,18 @@ class _GestionUtilisateursScreenState extends State<GestionUtilisateursScreen> {
                     final nom = nomBrut is String && nomBrut.trim().isNotEmpty
                         ? nomBrut.trim()
                         : 'Sans nom';
-                    final photo = data['photoBase64'];
                     final actif = data['actif'] != false;
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       color: actif ? null : Colors.grey.shade200,
                       child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: actif
-                              ? _roleColor(role)
-                              : Colors.grey,
-                          backgroundImage: photo is String && photo.isNotEmpty
-                              ? MemoryImage(base64Decode(photo))
-                              : null,
-                          child: photo is String && photo.isNotEmpty
-                              ? null
-                              : Text(
-                                  nom[0].toUpperCase(),
-                                  style: const TextStyle(color: Colors.white),
-                                ),
+                        leading: AvatarMembre(
+                          uid: user.id,
+                          nom: nom,
+                          fiche: data,
+                          couleurFond: actif ? _roleColor(role) : Colors.grey,
+                          styleInitiale: const TextStyle(color: Colors.white),
                         ),
                         title: Text(
                           nom,

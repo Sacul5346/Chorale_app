@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'anniversaires.dart';
+import 'photos.dart';
 import 'theme.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -21,6 +24,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _obscureCurrentPassword = true;
   bool _isLoading = false;
   String? _photoBase64;
+
+  /// Photo déjà enregistrée (collection `photos`).
+  Uint8List? _photoExistante;
   bool _dataLoaded = false;
 
   /// Anniversaire (collection `anniversaires`), chargé à l'ouverture.
@@ -31,6 +37,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    lirePhoto(FirebaseAuth.instance.currentUser!.uid).then((p) {
+      if (mounted && p != null) setState(() => _photoExistante = p);
+    });
     lireAnniversaire(FirebaseAuth.instance.currentUser!.uid)
         .then((a) {
           if (mounted && a != null && !_anniversaireModifie) {
@@ -76,7 +85,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final updateData = <String, dynamic>{'Nom': _nomController.text.trim()};
 
       if (_photoBase64 != null) {
-        updateData['photoBase64'] = _photoBase64;
+        await enregistrerPhoto(uid, _photoBase64!);
+        // Ancien emplacement (sur la fiche) : vidé, la fiche reste légère.
+        updateData[champPhotoAncien] = FieldValue.delete();
       }
 
       await FirebaseFirestore.instance
@@ -182,7 +193,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _dataLoaded = true;
           }
 
-          final existingPhoto = data?['photoBase64'];
+          final photo =
+              decoderPhoto(_photoBase64) ??
+              decoderPhoto(data?[champPhotoAncien]) ??
+              _photoExistante;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -196,13 +210,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       CircleAvatar(
                         radius: 60,
                         backgroundColor: CouleursChorale.lavandeFonce,
-                        backgroundImage: _photoBase64 != null
-                            ? MemoryImage(base64Decode(_photoBase64!))
-                            : (existingPhoto != null
-                                      ? MemoryImage(base64Decode(existingPhoto))
-                                      : null)
-                                  as ImageProvider?,
-                        child: (_photoBase64 == null && existingPhoto == null)
+                        backgroundImage: photo == null
+                            ? null
+                            : MemoryImage(photo),
+                        child: photo == null
                             ? const Icon(
                                 Icons.person,
                                 size: 60,

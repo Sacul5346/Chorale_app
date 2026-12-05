@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'logo.dart';
+import 'photos.dart';
 import 'roles.dart';
 
 /// Badges imprimables des membres : logo, photo, nom et prénoms, voix (avec
@@ -62,6 +62,13 @@ int couleurVoix({required Object? role, required Object? voix}) {
   return (nom: mots.first, prenoms: mots.skip(1).join(' '));
 }
 
+/// Va chercher dans `photos` celles qui manquent (rangées à part des fiches).
+Future<List<BadgeMembre>> completerPhotos(List<BadgeMembre> membres) =>
+    Future.wait([
+      for (final m in membres)
+        m.photo != null ? Future.value(m) : lirePhoto(m.uid).then(m.avecPhoto),
+    ]);
+
 class BadgeMembre {
   final String uid;
   final String nom;
@@ -82,23 +89,24 @@ class BadgeMembre {
   /// Depuis une fiche `users`.
   factory BadgeMembre.depuisFiche(String uid, Map<String, dynamic> fiche) {
     final nom = fiche['Nom'];
-    Uint8List? photo;
-    final brut = fiche['photoBase64'];
-    if (brut is String && brut.isNotEmpty) {
-      try {
-        photo = base64Decode(brut);
-      } on FormatException {
-        photo = null; // photo abîmée : initiales
-      }
-    }
     return BadgeMembre(
       uid: uid,
       nom: nom is String && nom.trim().isNotEmpty ? nom.trim() : 'Sans nom',
       libelle: libelleBadge(role: fiche['role'], voix: fiche['voix']),
       couleur: couleurVoix(role: fiche['role'], voix: fiche['voix']),
-      photo: photo,
+      // Ancien format (photo sur la fiche) ; sinon complétée par
+      // [completerPhotos] au moment d'imprimer.
+      photo: decoderPhoto(fiche[champPhotoAncien]),
     );
   }
+
+  BadgeMembre avecPhoto(Uint8List? photo) => BadgeMembre(
+    uid: uid,
+    nom: nom,
+    libelle: libelle,
+    couleur: couleur,
+    photo: photo,
+  );
 
   String get initiales {
     final mots = nom.split(RegExp(r'\s+')).where((m) => m.isNotEmpty);
@@ -526,8 +534,10 @@ class BadgesScreen extends StatelessWidget {
         ),
       ),
       body: PdfPreview(
-        build: (_) async =>
-            genererBadges(membres, await RessourcesBadge.charger()),
+        build: (_) async => genererBadges(
+          await completerPhotos(membres),
+          await RessourcesBadge.charger(),
+        ),
         pdfFileName: fichier,
         initialPageFormat: PdfPageFormat.a4,
         canChangePageFormat: false,

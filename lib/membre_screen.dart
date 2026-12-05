@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'accueil_screen.dart';
 import 'repetitions_screen.dart';
 import 'mes_conversations_screen.dart';
 import 'songs_screen.dart';
@@ -16,6 +17,7 @@ class _MembreScreenState extends State<MembreScreen> {
   @override
   Widget build(BuildContext context) {
     final screens = [
+      AccueilScreen(onVoirRepetitions: () => setState(() => _currentIndex = 1)),
       const RepetitionsScreen(role: 'membre'),
       const SongsScreen(role: 'membre'),
       const MesConversationsScreen(),
@@ -27,6 +29,7 @@ class _MembreScreenState extends State<MembreScreen> {
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Accueil'),
           BottomNavigationBarItem(
             icon: Icon(Icons.event),
             label: 'Répétitions',

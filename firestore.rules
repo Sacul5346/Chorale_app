@@ -158,15 +158,41 @@ service cloud.firestore {
     }
 
     // ---------- Paramètres de la chorale (planning, régions, rappel, barème) ----------
+    // Le règlement (`parametres/reglement`) : modifiable par le chef seul.
     match /parametres/{docId} {
       allow read: if actif();
-      allow write: if gestionnaire();
+      allow write: if chef() || (gestionnaire() && docId != 'reglement');
+    }
+
+    // ---------- Règlement lu et accepté ----------
+    // `reglement_lu/{uid}` = {version, le} : la version acceptée par le
+    // membre. Chacun n'écrit que la sienne ; chef et suppléant voient tout.
+    match /reglement_lu/{uid} {
+      allow read: if actif() && (request.auth.uid == uid || gestionnaire());
+      allow create, update: if actif() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['version', 'le'])
+        && request.resource.data.version is int;
+      allow delete: if chef();
     }
 
     // ---------- Membres du mois (gagnants publiés) ----------
     match /recompenses/{mois} {
       allow read: if actif();
       allow write: if gestionnaire();
+    }
+
+    // ---------- Photos de profil (rangées à part des fiches) ----------
+    // `photos/{uid}` = {photo: base64}. À part pour que les listes de
+    // membres ne les téléchargent pas. Mêmes lecteurs que les fiches ;
+    // chacun gère la sienne, le chef toutes (migration de l'ancien champ
+    // `photoBase64` des fiches). Taille bornée (~300 Ko).
+    match /photos/{uid} {
+      allow read: if actif() && (request.auth.uid == uid || gestionnaire());
+      allow create, update: if (chef() || (actif() && request.auth.uid == uid))
+        && request.resource.data.keys().hasOnly(['photo'])
+        && request.resource.data.photo is string
+        && request.resource.data.photo.size() <= 400000;
+      allow delete: if chef() || (actif() && request.auth.uid == uid);
     }
 
     // ---------- Anniversaires (nom + jour/mois, lisibles par tous) ----------

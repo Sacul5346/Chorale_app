@@ -5,7 +5,11 @@ import 'package:chorale_app/statistiques.dart';
 void main() {
   final presences = [
     {'repetitionId': 'r1', 'userId': 'ana', 'statut': 'present_heure'},
-    {'repetitionId': 'r2', 'userId': 'ana', 'statut': 'present_retard_sans_excuse'},
+    {
+      'repetitionId': 'r2',
+      'userId': 'ana',
+      'statut': 'present_retard_sans_excuse',
+    },
     {'repetitionId': 'r3', 'userId': 'ana', 'statut': 'absent_excuse'},
     {'repetitionId': 'r1', 'userId': 'bob', 'statut': 'absent_sans_excuse'},
     // Ancien format : intention du membre rangée dans `statut` → non marquée.

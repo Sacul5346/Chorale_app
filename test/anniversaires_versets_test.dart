@@ -14,8 +14,10 @@ void main() {
       final aujourdhui = DateTime(2026, 9, 27, 15);
       expect(prochaineDate(hery, aujourdhui), DateTime(2026, 10, 3));
       expect(prochaineDate(noro, aujourdhui), DateTime(2026, 9, 27));
-      expect(prochaineDate(const Anniversaire('x', 'X', 1, 1), aujourdhui),
-          DateTime(2027, 1, 1));
+      expect(
+        prochaineDate(const Anniversaire('x', 'X', 1, 1), aujourdhui),
+        DateTime(2027, 1, 1),
+      );
     });
 
     test('29 février fêté le 28 les années non bissextiles', () {
@@ -25,21 +27,33 @@ void main() {
 
     test('du jour et à venir, triés', () {
       final aujourdhui = DateTime(2026, 9, 27);
-      expect(anniversairesDuJour([hery, noro], aujourdhui).map((a) => a.nom),
-          ['Noro']);
+      expect(anniversairesDuJour([hery, noro], aujourdhui).map((a) => a.nom), [
+        'Noro',
+      ]);
       expect(
-        anniversairesAVenir([hery, fara, noro], aujourdhui).map((e) => e.$1.nom),
+        anniversairesAVenir([
+          hery,
+          fara,
+          noro,
+        ], aujourdhui).map((e) => e.$1.nom),
         ['Noro', 'Hery', 'Fara'],
       );
     });
 
     test('ignore les comptes désactivés et les dates invalides', () {
-      expect(Anniversaire.depuisDoc('a', {'nom': 'A', 'jour': 3, 'mois': 10}),
-          isNotNull);
       expect(
-          Anniversaire.depuisDoc(
-              'a', {'nom': 'A', 'jour': 3, 'mois': 10, 'actif': false}),
-          isNull);
+        Anniversaire.depuisDoc('a', {'nom': 'A', 'jour': 3, 'mois': 10}),
+        isNotNull,
+      );
+      expect(
+        Anniversaire.depuisDoc('a', {
+          'nom': 'A',
+          'jour': 3,
+          'mois': 10,
+          'actif': false,
+        }),
+        isNull,
+      );
       expect(Anniversaire.depuisDoc('a', {'jour': 3, 'mois': 13}), isNull);
     });
 
@@ -61,10 +75,14 @@ void main() {
 
   group('verset du jour', () {
     test('même verset toute la journée, différent le lendemain', () {
-      expect(versetDuJour(DateTime(2026, 9, 27, 7)).reference,
-          versetDuJour(DateTime(2026, 9, 27, 22)).reference);
-      expect(versetDuJour(DateTime(2026, 9, 27)).reference,
-          isNot(versetDuJour(DateTime(2026, 9, 28)).reference));
+      expect(
+        versetDuJour(DateTime(2026, 9, 27, 7)).reference,
+        versetDuJour(DateTime(2026, 9, 27, 22)).reference,
+      );
+      expect(
+        versetDuJour(DateTime(2026, 9, 27)).reference,
+        isNot(versetDuJour(DateTime(2026, 9, 28)).reference),
+      );
     });
 
     test('tous les versets passent en rotation', () {

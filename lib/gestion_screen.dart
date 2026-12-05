@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'accueil_screen.dart';
 import 'gestion_utilisateurs_screen.dart';
 import 'messages_screen.dart';
 import 'repetitions_screen.dart';
@@ -30,6 +31,11 @@ class _GestionScreenState extends State<GestionScreen> {
     // Les écrans communs reçoivent le rôle « chef » : le suppléant y a
     // exactement les pouvoirs du chef.
     final screens = [
+      AccueilScreen(
+        onVoirRepetitions: () => setState(() => _currentIndex = 1),
+        peutModifierReglement: widget.estChef,
+        peutSuivreReglement: true,
+      ),
       const RepetitionsScreen(role: 'chef'),
       const SongsScreen(role: 'chef'),
       if (widget.estChef) const GestionUtilisateursScreen(),
@@ -66,6 +72,10 @@ class _GestionScreenState extends State<GestionScreen> {
             type: BottomNavigationBarType.fixed,
             onTap: (i) => setState(() => _currentIndex = i),
             items: [
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.home),
+                label: 'Accueil',
+              ),
               const BottomNavigationBarItem(
                 icon: Icon(Icons.event),
                 label: 'Répétitions',

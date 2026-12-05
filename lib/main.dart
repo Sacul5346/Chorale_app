@@ -8,6 +8,8 @@ import 'firebase_options.dart';
 import 'login_screen.dart';
 import 'gestion_screen.dart';
 import 'membre_screen.dart';
+import 'photos.dart';
+import 'reglement_screen.dart';
 import 'gestionnaire_paroles_screen.dart';
 import 'rappels.dart';
 import 'roles.dart';
@@ -125,6 +127,10 @@ class _AccueilSelonRoleState extends State<_AccueilSelonRole> {
   void initState() {
     super.initState();
     _programmerFin();
+    // Photo encore sur la fiche (ancien format) : rangée à part, pour que
+    // la fiche suivie en continu ci-dessus reste légère.
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) migrerPhoto(uid, widget.fiche).catchError((_) {});
   }
 
   @override
@@ -162,16 +168,20 @@ class _AccueilSelonRoleState extends State<_AccueilSelonRole> {
 
     return RappelsSync(
       role: role,
-      child: role == 'chef'
-          ? const GestionScreen(estChef: true)
-          : suppleant
-          ? GestionScreen(
-              estChef: false,
-              finSuppleance: finSuppleance(widget.fiche),
-            )
-          : role == 'lyrics_manager'
-          ? const GestionnaireParolesScreen()
-          : const MembreScreen(),
+      // Règlement à lire et accepter avant d'entrer (sauf le chef).
+      child: PorteReglement(
+        role: role,
+        child: role == 'chef'
+            ? const GestionScreen(estChef: true)
+            : suppleant
+            ? GestionScreen(
+                estChef: false,
+                finSuppleance: finSuppleance(widget.fiche),
+              )
+            : role == 'lyrics_manager'
+            ? const GestionnaireParolesScreen()
+            : const MembreScreen(),
+      ),
     );
   }
 }

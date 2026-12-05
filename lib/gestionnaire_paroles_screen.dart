@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'accueil_screen.dart';
 import 'lyrics_manager_screen.dart';
 import 'mes_conversations_screen.dart';
 import 'repetitions_screen.dart';
@@ -18,20 +19,21 @@ class GestionnaireParolesScreen extends StatefulWidget {
 class _GestionnaireParolesScreenState extends State<GestionnaireParolesScreen> {
   int _index = 0;
 
-  static const _ecrans = [
-    RepetitionsScreen(role: 'lyrics_manager'),
-    LyricsManagerScreen(),
-    MesConversationsScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final ecrans = [
+      AccueilScreen(onVoirRepetitions: () => setState(() => _index = 1)),
+      const RepetitionsScreen(role: 'lyrics_manager'),
+      const LyricsManagerScreen(),
+      const MesConversationsScreen(),
+    ];
     return Scaffold(
-      body: _ecrans[_index],
+      body: ecrans[_index],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),
         items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Accueil'),
           BottomNavigationBarItem(
             icon: Icon(Icons.event),
             label: 'Répétitions',

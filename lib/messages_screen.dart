@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'conversation_screen.dart';
 import 'messagerie.dart';
+import 'photos.dart';
 import 'theme.dart';
 
 /// Excuses reçues par la direction (chef ou suppléant), regroupées par
@@ -407,7 +406,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
         : info.supprimee
         ? repetitionSupprimee
         : info.titre;
-    final photo = fiche?['photoBase64'];
     final nonLu = c['unreadByResponsable'] == true;
     final dernier = c['lastMessage'] is String
         ? c['lastMessage'] as String
@@ -450,22 +448,17 @@ class _MessagesScreenState extends State<MessagesScreen> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              CircleAvatar(
+              AvatarMembre(
+                uid: membreId,
+                nom: nom,
+                fiche: fiche,
                 radius: 24,
-                backgroundColor: CouleursChorale.lavandeFonce,
-                backgroundImage: photo is String && photo.isNotEmpty
-                    ? MemoryImage(base64Decode(photo))
-                    : null,
-                child: photo is String && photo.isNotEmpty
-                    ? null
-                    : Text(
-                        nom[0].toUpperCase(),
-                        style: const TextStyle(
-                          fontFamily: _police,
-                          color: CouleursChorale.aubergine,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                couleurFond: CouleursChorale.lavandeFonce,
+                styleInitiale: const TextStyle(
+                  fontFamily: _police,
+                  color: CouleursChorale.aubergine,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

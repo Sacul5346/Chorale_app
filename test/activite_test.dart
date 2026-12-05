@@ -9,8 +9,13 @@ void main() {
 
   final presences = [
     // Ana : à l'heure ×2 (dont 1 réponse à l'avance), retard excusé → 3+1+3+2 = 9
-    {'repetitionId': 'r1', 'userId': 'ana', 'statut': 'present_heure',
-     'intention': 'present', 'intentionAt': DateTime(2026, 9, 2)},
+    {
+      'repetitionId': 'r1',
+      'userId': 'ana',
+      'statut': 'present_heure',
+      'intention': 'present',
+      'intentionAt': DateTime(2026, 9, 2),
+    },
     {'repetitionId': 'r2', 'userId': 'ana', 'statut': 'present_heure'},
     {'repetitionId': 'r3', 'userId': 'ana', 'statut': 'present_retard_excuse'},
     // Bob : à l'heure ×3 → 9, mais aucune réponse à l'avance
@@ -18,8 +23,13 @@ void main() {
     {'repetitionId': 'r2', 'userId': 'bob', 'statut': 'present_heure'},
     {'repetitionId': 'r3', 'userId': 'bob', 'statut': 'present_heure'},
     // Cléo : réponse donnée APRÈS la répétition (pas de bonus), absente sans excuse
-    {'repetitionId': 'r1', 'userId': 'cleo', 'statut': 'absent_sans_excuse',
-     'intention': 'absent', 'intentionAt': DateTime(2026, 9, 6)},
+    {
+      'repetitionId': 'r1',
+      'userId': 'cleo',
+      'statut': 'absent_sans_excuse',
+      'intention': 'absent',
+      'intentionAt': DateTime(2026, 9, 6),
+    },
     // Dan : ancien format (intention rangée dans statut) → non marqué + bonus
     {'repetitionId': 'r2', 'userId': 'dan', 'statut': 'present'},
   ];
@@ -59,11 +69,16 @@ void main() {
 
   test('barème personnalisé', () {
     expect(
-      pointsPresence('present_heure', true,
-          {'present_heure': 5, 'reponse_a_lavance': 2}),
+      pointsPresence('present_heure', true, {
+        'present_heure': 5,
+        'reponse_a_lavance': 2,
+      }),
       7,
     );
-    expect(pointsPresence('present_retard', false, {'present_retard_excuse': 2}), 2);
+    expect(
+      pointsPresence('present_retard', false, {'present_retard_excuse': 2}),
+      2,
+    );
   });
 
   test('genre proposé selon la voix, et mois', () {
